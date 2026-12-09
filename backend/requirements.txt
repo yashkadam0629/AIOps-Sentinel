@@ -1,0 +1,59 @@
+# AIOps Sentinel - backend dependencies
+# Tested with Python 3.12 / 3.13. Install with:
+#   pip install -r backend/requirements.txt
+
+# --- Web / API ---
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.36,<1.0
+python-multipart>=0.0.9
+pydantic>=2.9,<3.0
+pydantic-settings>=2.6,<3.0
+slowapi>=0.1.9
+httpx>=0.27
+
+# --- Database ---
+SQLAlchemy[asyncio]>=2.0.36,<2.2
+asyncpg>=0.30
+alembic>=1.14
+psycopg[binary]>=3.2            # used by the LangGraph Postgres checkpointer
+
+# --- Agent orchestration / LLM ---
+langgraph>=0.2.60
+langgraph-checkpoint-postgres>=2.0
+langchain-core>=0.3
+langchain-text-splitters>=0.3
+# Optional LLM providers - install only the one you configure:
+#   pip install langchain-google-genai   (LLM_PROVIDER=gemini)
+#   pip install langchain-openai         (LLM_PROVIDER=openai)
+#   pip install langchain-anthropic      (LLM_PROVIDER=anthropic)
+#   pip install langchain-ollama         (LLM_PROVIDER=ollama)
+
+# --- RAG ---
+chromadb>=1.5,<2.0              # must match the chromadb/chroma image tag major version
+pypdf>=5.0
+
+# --- Analytics / anomaly detection ---
+numpy>=1.26
+pandas>=2.2
+scikit-learn>=1.5
+statsmodels>=0.14
+
+# --- Monitoring / infrastructure ---
+prometheus-client>=0.21
+docker>=7.1
+psutil>=6.0
+
+# --- Security ---
+python-jose[cryptography]>=3.3
+bcrypt>=4.2
+
+# --- Reports / notifications ---
+jinja2>=3.1
+reportlab>=4.2
+aiosmtplib>=3.0
+pyyaml>=6.0
+
+# --- Testing ---
+pytest>=8.3
+pytest-asyncio>=0.24
+respx>=0.21

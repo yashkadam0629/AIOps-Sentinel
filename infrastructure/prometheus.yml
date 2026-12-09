@@ -1,0 +1,33 @@
+# Prometheus scrape configuration for AIOps Sentinel.
+# Job names match ShopStack service names; the backend's PromQL relies on that.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # The AIOps Sentinel backend itself (python run.py on the host).
+  - job_name: aiops-backend
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:8000"]
+        labels: {service: aiops-backend}
+
+  # ShopStack demo services (docker compose network). Their metrics carry their own
+  # `service` label, so no target label is added here.
+  - job_name: payment-api
+    static_configs:
+      - targets: ["payment-api:8000"]
+  - job_name: orders-api
+    static_configs:
+      - targets: ["orders-api:8000"]
+  - job_name: auth-service
+    static_configs:
+      - targets: ["auth-service:8000"]
+  - job_name: payment-gateway
+    static_configs:
+      - targets: ["payment-gateway:8000"]

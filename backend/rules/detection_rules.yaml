@@ -1,0 +1,59 @@
+# Monitoring rules. A rule fires when the metric breaches the threshold for
+# `consecutive` samples in a row (15 s apart). The highest matching level wins.
+# `ok_below` / `ok_above` are the recovery thresholds used by verification.
+
+consecutive_samples: 2
+evaluation_window_minutes: 5
+
+rules:
+  - name: high_error_rate
+    metric: error_rate_pct
+    incident_type: HTTP_500_SPIKE
+    direction: above
+    levels: {P3: 3.0, P2: 10.0, P1: 25.0}
+    ok_below: 2.0
+
+  - name: high_latency
+    metric: latency_p95_ms
+    incident_type: HIGH_LATENCY
+    direction: above
+    levels: {P3: 800, P2: 1500, P1: 4000}
+    ok_below: 600
+
+  - name: high_cpu
+    metric: cpu_pct
+    incident_type: HIGH_CPU
+    direction: above
+    levels: {P3: 80, P2: 90}
+    ok_below: 75
+
+  - name: high_memory
+    metric: memory_pct
+    incident_type: MEMORY_EXHAUSTION
+    direction: above
+    levels: {P3: 85, P2: 92}
+    ok_below: 80
+
+  - name: high_disk
+    metric: disk_pct
+    incident_type: DISK_EXHAUSTION
+    direction: above
+    levels: {P3: 88, P2: 94}
+    ok_below: 85
+
+  - name: db_pool_saturation
+    metric: db_pool_used_pct
+    incident_type: DB_POOL_EXHAUSTION
+    direction: above
+    levels: {P3: 85, P2: 95}
+    ok_below: 80
+
+  - name: service_unavailable
+    metric: availability
+    incident_type: SERVICE_UNAVAILABLE
+    direction: below
+    levels: {P1: 0.5}
+    ok_above: 0.5
+
+# Tier-1 (business critical) services escalate one severity level, never above P1.
+tier1_escalation: true

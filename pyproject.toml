@@ -1,0 +1,21 @@
+[project]
+name = "aiops-sentinel"
+version = "1.0.0"
+description = "Autonomous IT Operations & Incident Response platform built on LangGraph multi-agent orchestration."
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["backend/tests"]
+markers = [
+    "db: needs the PostgreSQL test database (docker compose up postgres)",
+    "live: needs the full Docker stack running",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"

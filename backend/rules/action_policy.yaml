@@ -1,0 +1,26 @@
+# Remediation policy.
+#
+# Hard rules enforced in code (backend/security/action_policy.py) and NOT
+# configurable here:
+#   * read-only actions always run automatically
+#   * high-risk actions always need a user with the `approver` (or admin) role
+#   * low-risk actions on a tier-1 service during a P1 incident need approval
+#   * actions that are not in the registry can never run
+#
+# This file can only make low-risk automation *narrower*: a low-risk action runs
+# automatically only when AUTO_REMEDIATE_LOW_RISK=true AND a rule below matches.
+
+auto_low_risk_rules:
+  - action: reset_db_pool
+    services: ["payment-api", "orders-api", "auth-service"]
+    max_severity: P2          # P2, P3 or P4 incidents
+  - action: clear_app_cache
+    services: ["payment-api", "orders-api", "auth-service"]
+    max_severity: P2
+
+scale_limits:
+  default: {min: 1, max: 4}
+  payment-api: {min: 2, max: 5}
+
+execution:
+  max_actions_per_incident: 3

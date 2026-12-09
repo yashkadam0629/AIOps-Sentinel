@@ -1,0 +1,19 @@
+# LLM price table used ONLY to estimate cost on the Analytics page.
+# Prices change; fill these in from each provider's pricing page.
+# Units: US dollars per 1 million tokens.
+# A model that is missing here (or priced 0) shows its token counts with cost "not priced".
+#
+# Example entry:
+#   gemini:
+#     gemini-2.5-flash: {input: 0.00, output: 0.00}
+
+mock:
+  mock-deterministic: {input: 0.0, output: 0.0}
+
+gemini: {}
+openai: {}
+anthropic: {}
+
+# Local models cost nothing per token.
+ollama:
+  "*": {input: 0.0, output: 0.0}

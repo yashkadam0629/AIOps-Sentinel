@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ r.incident_code }} - {{ r.title }}</title>
+<style>
+  body { font-family: "Segoe UI", Inter, Arial, sans-serif; color: #1f2937; max-width: 920px; margin: 32px auto; padding: 0 24px; line-height: 1.5; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 28px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #e5e7eb; color: #111827; }
+  .meta { color: #6b7280; font-size: 13px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
+  .P1 { background: #e11d48; } .P2 { background: #d97706; } .P3 { background: #ca8a04; } .P4 { background: #64748b; }
+  .summary { background: #f3f4f6; border-radius: 8px; padding: 12px 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+  th { background: #f9fafb; }
+  ul { padding-left: 20px; margin: 4px 0; }
+  li { margin: 2px 0; }
+  code { font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px; }
+  .kv td:first-child { width: 220px; color: #6b7280; }
+</style>
+</head>
+<body>
+<h1>{{ r.title }}</h1>
+<div class="meta">{{ r.incident_code }} &middot; <span class="badge {{ r.severity }}">{{ r.severity }}</span> &middot; status {{ r.status }} &middot; generated {{ r.generated_at.strftime('%Y-%m-%d %H:%M UTC') }}</div>
+
+<h2>Executive summary</h2>
+<div class="summary">{{ r.executive_summary }}</div>
+
+<h2>Overview</h2>
+<table class="kv">
+  <tr><td>Affected services</td><td>{{ r.affected_services | join(', ') }}</td></tr>
+  <tr><td>Detected</td><td>{{ r.detected_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</td></tr>
+  <tr><td>Resolved</td><td>{{ r.resolved_at.strftime('%Y-%m-%d %H:%M:%S UTC') if r.resolved_at else 'not resolved' }}</td></tr>
+  <tr><td>Total resolution time</td><td>{{ '%.1f min' % (r.resolution_seconds / 60) if r.resolution_seconds is not none else '-' }}</td></tr>
+  <tr><td>Root cause</td><td><strong>{{ r.root_cause }}</strong></td></tr>
+  <tr><td>Confidence</td><td>{{ '%.0f%%' % (r.confidence * 100) }}</td></tr>
+  <tr><td>Recovery verification</td><td>{{ r.recovery_verification }}</td></tr>
+</table>
+
+<h2>Supporting evidence</h2>
+<ul>{% for e in r.supporting_evidence %}<li>{{ e }}</li>{% else %}<li>None recorded</li>{% endfor %}</ul>
+
+<h2>Monitoring findings</h2>
+<ul>{% for f in r.monitoring_findings %}<li>{{ f }}</li>{% endfor %}</ul>
+
+<h2>Anomaly detection</h2>
+<ul>{% for f in r.anomaly_findings %}<li>{{ f }}</li>{% else %}<li>No statistical anomalies recorded</li>{% endfor %}</ul>
+
+<h2>Log analysis</h2>
+<ul>{% for f in r.log_findings %}<li><code>{{ f }}</code></li>{% else %}<li>No error patterns</li>{% endfor %}</ul>
+
+<h2>Historical context (not proof of the current cause)</h2>
+<ul>{% for f in r.historical_findings %}<li>{{ f }}</li>{% else %}<li>No similar documents or incidents retrieved</li>{% endfor %}</ul>
+
+<h2>Actions</h2>
+<table>
+  <tr><th>Recommended</th><td>{% for a in r.actions_recommended %}{{ a }}<br>{% else %}-{% endfor %}</td></tr>
+  <tr><th>Approvals</th><td>{% for a in r.actions_approved %}{{ a }}<br>{% else %}-{% endfor %}</td></tr>
+  <tr><th>Executed</th><td>{% for a in r.actions_executed %}{{ a }}<br>{% else %}-{% endfor %}</td></tr>
+</table>
+
+<h2>Investigation timeline</h2>
+<table>
+  <tr><th style="width:160px">Time (UTC)</th><th style="width:150px">Agent</th><th>Event</th></tr>
+  {% for t in r.timeline %}
+  <tr><td>{{ t.ts.strftime('%H:%M:%S') }}</td><td>{{ t.agent or '-' }}</td><td>{{ t.event }}{% if t.detail %}<br><span class="meta">{{ t.detail }}</span>{% endif %}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Preventive recommendations</h2>
+<ul>{% for p in r.preventive_recommendations %}<li>{{ p }}</li>{% else %}<li>None</li>{% endfor %}</ul>
+</body>
+</html>

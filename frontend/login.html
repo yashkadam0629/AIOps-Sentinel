@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · AIOps Sentinel</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/pages/login.js"></script>
+</head>
+<body>
+  <div class="login-wrap">
+    <form class="card login-card stack" id="login-form" autocomplete="on">
+      <div class="brand">
+        <div class="brand-logo">S</div>
+        <div><div class="brand-name">AIOps Sentinel</div><div class="brand-sub">Autonomous IT Operations</div></div>
+      </div>
+      <div>
+        <h1>Sign in</h1>
+        <p class="muted">Use one of the demo accounts printed by <code>scripts/setup.py</code>.</p>
+      </div>
+      <div class="field"><label for="email">Email</label>
+        <input class="input" id="email" name="username" type="email" required autocomplete="username" placeholder="operator@aiops.local"></div>
+      <div class="field"><label for="password">Password</label>
+        <input class="input" id="password" name="password" type="password" required autocomplete="current-password"></div>
+      <div class="callout bad hidden" id="login-error" role="alert"></div>
+      <button class="btn primary" type="submit" id="login-btn">Sign in</button>
+      <p class="subtle">Roles: viewer (read only), operator (simulations, low-risk approvals), approver (high-risk approvals), admin.</p>
+    </form>
+  </div>
+</body>
+</html>

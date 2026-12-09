@@ -1,0 +1,191 @@
+# AIOps Sentinel supporting services and the ShopStack demo system.
+#
+# Run from the project root so values are read from your .env:
+#   docker compose --env-file .env -f infrastructure/docker-compose.yml up -d --build
+#
+#   PostgreSQL (platform)   localhost:5432   databases: aiops, aiops_test
+#   ChromaDB                localhost:8001
+#   Prometheus              localhost:9090
+#   Grafana                 localhost:3000
+#   ShopStack payment-api   localhost:8101   orders-api 8102   auth-service 8103   payment-gateway 8104
+#
+# The FastAPI backend runs on the host (python run.py) so it is easy to debug.
+# To start only the platform services (no ShopStack):  ... up -d postgres chromadb prometheus grafana
+
+name: aiops-sentinel
+
+x-shopstack: &shopstack
+  build: ../sample_app
+  image: aiops-sentinel/shopstack:latest
+  restart: unless-stopped
+  labels:
+    aiops.managed: "true"
+  environment: &shopstack-env
+    SHOP_DB_URL: postgresql+asyncpg://shop:shop@shop-db:5432/shop
+    AUTH_URL: http://auth-service:8000
+    PAYMENT_URL: http://payment-api:8000
+    GATEWAY_URL: http://payment-gateway:8000
+    LOG_DIR: /var/log/shopstack
+    MEMORY_LIMIT_MB: "512"
+  depends_on:
+    shop-db:
+      condition: service_healthy
+  deploy:
+    resources:
+      limits:
+        memory: 512m
+
+services:
+  # ---------------------------------------------------------------- platform
+  postgres:
+    image: postgres:16-alpine
+    container_name: aiops-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aiops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aiops_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-aiops}
+      POSTGRES_TEST_DB: ${POSTGRES_TEST_DB:-aiops_test}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init-test-db.sh:/docker-entrypoint-initdb.d/10-init-test-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aiops} -d ${POSTGRES_DB:-aiops}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  chromadb:
+    image: chromadb/chroma:1.5.9
+    container_name: aiops-chromadb
+    restart: unless-stopped
+    environment:
+      IS_PERSISTENT: "TRUE"
+      ANONYMIZED_TELEMETRY: "FALSE"
+    ports:
+      - "${CHROMA_PORT:-8001}:8000"
+    volumes:
+      - chroma-data:/data
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: aiops-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: aiops-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-grafana}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/shopstack.json
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+
+  # ---------------------------------------------------------------- ShopStack demo system
+  shop-db:
+    image: postgres:16-alpine
+    container_name: shopstack-db
+    restart: unless-stopped
+    labels:
+      aiops.managed: "true"
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: shop
+      POSTGRES_DB: shop
+    volumes:
+      - shop-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  payment-api:
+    <<: *shopstack
+    container_name: shopstack-payment-api
+    environment:
+      <<: *shopstack-env
+      SERVICE_NAME: payment-api
+    ports: ["8101:8000"]
+    volumes:
+      - ../data/shopstack-logs:/var/log/shopstack
+      - payment-data:/var/data
+
+  orders-api:
+    <<: *shopstack
+    container_name: shopstack-orders-api
+    environment:
+      <<: *shopstack-env
+      SERVICE_NAME: orders-api
+    ports: ["8102:8000"]
+    volumes:
+      - ../data/shopstack-logs:/var/log/shopstack
+    tmpfs:
+      - /var/data:size=200m   # small, memory-backed volume so the disk-full scenario cannot fill your real disk
+
+  auth-service:
+    <<: *shopstack
+    container_name: shopstack-auth-service
+    environment:
+      <<: *shopstack-env
+      SERVICE_NAME: auth-service
+    ports: ["8103:8000"]
+    volumes:
+      - ../data/shopstack-logs:/var/log/shopstack
+      - auth-data:/var/data
+
+  payment-gateway:
+    <<: *shopstack
+    container_name: shopstack-payment-gateway
+    environment:
+      <<: *shopstack-env
+      SERVICE_NAME: payment-gateway
+    ports: ["8104:8000"]
+    volumes:
+      - ../data/shopstack-logs:/var/log/shopstack
+      - gateway-data:/var/data
+
+  loadgen:
+    image: aiops-sentinel/shopstack:latest
+    container_name: shopstack-loadgen
+    restart: unless-stopped
+    command: ["python", "loadgen.py"]
+    environment:
+      LOAD_RPS: "12"
+    depends_on:
+      - payment-api
+      - orders-api
+      - auth-service
+
+volumes:
+  postgres-data:
+  chroma-data:
+  prometheus-data:
+  grafana-data:
+  shop-db-data:
+  payment-data:
+  auth-data:
+  gateway-data:
