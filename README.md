@@ -6,6 +6,18 @@ AIOps Sentinel watches a running system, detects incidents and investigates them
 
 ![Investigation page](docs/screenshots/investigation.png)
 
+## Screenshots
+
+Captured from the running application.
+
+| Dashboard | Approvals |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Approvals](docs/screenshots/approval.png) |
+| **Simulation Lab** | **Monitoring** |
+| ![Simulation Lab](docs/screenshots/simulation-lab.png) | ![Monitoring](docs/screenshots/monitoring.png) |
+| **Analytics** | **Agents** |
+| ![Analytics](docs/screenshots/analytics.png) | ![Agents](docs/screenshots/agents.png) |
+
 ## What makes it different
 
 - **Evidence first.** Every conclusion cites evidence by ID: a metric, a real log line, a document chunk or a diagnostic result. A cause backed by only one kind of evidence is capped at 60% confidence. A cause backed only by generic symptoms is capped at 30%.
